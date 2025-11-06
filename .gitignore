@@ -1,0 +1,25 @@
+# Django
+*.log
+db.sqlite3
+media/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+
+# Virtual Environment
+venv/
+
+# Model (Optional: include if you want others to run it out-of-the-box)
+# model/*.h5
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,261 @@
+<!-- predictor/templates/predictor/upload.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sports Image Classifier</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    <style>
+        body {
+            background: url("{% static 'images/upload-bg.jpg' %}") no-repeat center center;
+            background-size: cover;
+            background-attachment: fixed;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6));
+            z-index: 0;
+        }
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+            max-width: 600px;
+            width: 90%;
+            z-index: 1;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .header {
+            background: linear-gradient(90deg, #007bff, #0056b3);
+            color: white;
+            border-top-left-radius: 15px;
+            border-top-right-radius: 15px;
+            padding: 15px 20px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .btn-primary {
+            background: linear-gradient(90deg, #28a745, #218838);
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(90deg, #218838, #1e7e34);
+            transform: scale(1.05);
+        }
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        .file-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            background: rgba(248,249,250,0.8);
+            border: 2px dashed #6c757d;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+        .file-label:hover {
+            background: rgba(233,236,239,0.8);
+            border-color: #007bff;
+        }
+        .file-label i {
+            margin-right: 10px;
+            font-size: 20px;
+        }
+        .drag-text {
+            color: #adb5bd;
+            font-size: 14px;
+            text-align: center;
+        }
+        .preview-container {
+            margin-top: 20px;
+            display: none;
+        }
+        .preview-img {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        @media (max-width: 768px) {
+            .card { padding: 15px; }
+            .header { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="overlay"></div>
+<div class="card mx-auto fade-in">
+    <div class="header text-center">
+        <i class="fas fa-trophy me-2"></i> Sports Image Classifier
+    </div>
+    <div class="card-body p-4">
+        <form method="post" enctype="multipart/form-data" id="uploadForm">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="image" class="form-label">Choose an image (JPG/PNG)</label>
+                <div class="file-input-wrapper">
+                <label for="image" class="file-label">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span id="uploadText">Click to browse or drag & drop</span>
+                    <input type="file" name="image" id="image" accept="image/*" required>
+                </label>
+            </div>
+
+            <!-- File selected feedback (optional) -->
+            <div id="fileInfo" class="mt-3 d-none">
+                <div class="alert alert-success d-flex align-items-center" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <div>
+                        <strong>File Selected:</strong> <span id="fileName">-</span><br>
+                        <small><span id="fileSize">-</span></small>
+                    </div>
+                </div>
+            </div>
+                <div class="drag-text mt-2">Supports JPG, PNG — Max 5MB</div>
+            </div>
+            <!-- <div class="preview-container" id="previewContainer">
+                <img id="previewImg" class="preview-img" src="#" alt="Preview">
+            </div> -->
+            <button type="submit" class="btn btn-primary w-100 mt-3" id="classifyBtn">
+                <i class="fas fa-play me-2"></i> Classify Image
+            </button>
+            <!-- Loading spinner (hidden by default) -->
+            <div id="processingIndicator" class="text-center mt-3" style="display: none;">
+                <div class="spinner-border text-success" role="status">
+                    <span class="visually-hidden">Processing...</span>
+                </div>
+                <p class="mt-2 text-light">Processing...</p>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Preview image before upload
+    // document.getElementById('image').addEventListener('change', function(e) {
+    //     const file = e.target.files[0];
+    //     if (file) {
+    //         const reader = new FileReader();
+    //         reader.onload = function(event) {
+    //             document.getElementById('previewImg').src = event.target.result;
+    //             document.getElementById('previewContainer').style.display = 'block';
+    //         };
+    //         reader.readAsDataURL(file);
+    //     }
+    // });
+
+    // Show loading spinner on form submit
+    // document.getElementById('uploadForm').addEventListener('submit', function() {
+    //     document.getElementById('classifyBtn').style.display = 'none';
+    //     document.getElementById('loading').style.display = 'block';
+    // });
+
+    // Show loading spinner when form is submitted
+    document.getElementById('uploadForm').addEventListener('submit', function() {
+        const btn = document.getElementById('classifyBtn');
+        const spinner = document.getElementById('loadingSpinner');
+        
+        btn.disabled = true;            // Disable button
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing...';
+        spinner.style.display = 'block'; // Show spinner
+    });
+
+    const fileInput = document.getElementById('image');
+    const uploadText = document.getElementById('uploadText');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const classifyBtn = document.getElementById('classifyBtn');
+    const processingIndicator = document.getElementById('processingIndicator');
+
+    // Handle file selection
+    fileInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            uploadText.textContent = '✅ File selected';
+            fileName.textContent = file.name;
+            
+            // Format file size
+            const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+            fileSize.textContent = `${sizeInMB} MB`;
+
+            fileInfo.classList.remove('d-none');
+        } else {
+            uploadText.textContent = 'Click to browse or drag & drop';
+            fileInfo.classList.add('d-none');
+        }
+    });
+
+    // Drag & Drop support
+    const fileLabel = document.querySelector('.file-label');
+
+    ['dragover', 'dragenter'].forEach(eventName => {
+        fileLabel.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            fileLabel.style.backgroundColor = 'rgba(233,236,239,0.8)';
+            fileLabel.style.borderColor = '#007bff';
+        });
+    });
+
+    ['dragleave', 'dragend'].forEach(eventName => {
+        fileLabel.addEventListener(eventName, () => {
+            fileLabel.style.backgroundColor = 'rgba(248,249,250,0.8)';
+            fileLabel.style.borderColor = '#6c757d';
+        });
+    });
+
+    fileLabel.addEventListener('drop', (e) => {
+        e.preventDefault();
+        fileLabel.style.backgroundColor = 'rgba(248,249,250,0.8)';
+        fileLabel.style.borderColor = '#6c757d';
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            // Trigger change event manually
+            const event = new Event('change', { bubbles: true });
+            fileInput.dispatchEvent(event);
+        }
+    });
+</script>
+</body>
+</html>
