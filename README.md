@@ -2,8 +2,6 @@
 
 A full-stack **Django web application** that classifies **100 sports** from user-uploaded images using a pre-trained **EfficientNetB0** deep learning model.
 
-![Demo](https://github.com/JeevaganesanM/sports-image-classifier/raw/main/static/images/demo-screenshot.png)
-
 > 🔍 *“Classifying sports from pixels — powered by TensorFlow and Django.”*
 
 ## 🌟 Features
